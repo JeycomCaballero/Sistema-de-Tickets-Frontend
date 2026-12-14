@@ -4,7 +4,7 @@ Una mesa de soporte que lee cada solicitud, decide a qué área enviarla, le pon
 
 ## Qué contiene este repositorio
 
-- `back/` — la API (NestJS + PostgreSQL en Supabase). Clasifica con Gemini, guarda todo en la base de datos y expone el flujo de tickets.
+- `back/` — la API (NestJS + PostgreSQL en Supabase). Clasifica con Gemini, guarda todo en la base de datos y expone el flujo de tickets [back](https://github.com/JeycomCaballero/Sistema-de-Tickets-Backend.git).
 - `front/` — la aplicación web (Next.js). Página pública, acceso con cuenta, panel del cliente y consola del equipo de soporte.
 
 ## Qué pide el ejercicio y dónde está resuelto
@@ -55,7 +55,7 @@ Los mismos cuatro casos están automatizados en `back/` con `npm test`, incluyen
 
 ## Modo de IA elegido
 
-Modelo en vivo (Gemini) con la salida forzada a JSON por esquema, más un modo local por palabras clave que corre con las mismas validaciones cuando no hay credenciales. El modelo en vivo arranca con `GEMINI_MODEL` del `.env` (por defecto `gemini-3.8-flash`) y si se le agota la cuota o Google lo satura, pasa solo al siguiente modelo vivo de 2026 (`gemini-3.6-flash` → `gemini-3.5-flash-lite` → `gemini-2.5-flash-lite`), con una pausa de dos minutos por modelo para no martillarle la puerta a Google. La llave nunca va en la URL: viaja en la cabecera `x-goog-api-key`.
+Modelo por apikey(Gemini) con la salida forzada a JSON por esquema, más un modo local por palabras clave que corre con las mismas validaciones cuando no hay credenciales. El modelo apikey arranca con `GEMINI_MODEL` del `.env` (por defecto `gemini-3.8-flash`) y si se le agota la cuota o Google lo satura, pasa solo al siguientes modelos disponibles(`gemini-3.6-flash` → `gemini-3.5-flash-lite` → `gemini-2.5-flash-lite`), con una pausa de dos minutos por modelo para no ser bloqueado por exceso de peticiones a google. La llave nunca va en la URL: viaja en la cabecera `x-goog-api-key`.
 
 ## Registro de IA
 
