@@ -6,13 +6,13 @@ import { useAuthStore } from "@/store/authStore";
 import { authService } from "@/api/services/authService";
 
 export function useSincronizarPerfil() {
-  const token = useAuthStore((s) => s.token);
+  const accessToken = useAuthStore((s) => s.accessToken);
   const sincronizar = useAuthStore((s) => s.sincronizarUser);
 
   const { data } = useQuery({
     queryKey: ["auth", "perfil"],
     queryFn: authService.perfil,
-    enabled: Boolean(token),
+    enabled: Boolean(accessToken),
     staleTime: 5 * 60_000,
     retry: false,
     refetchOnWindowFocus: false,

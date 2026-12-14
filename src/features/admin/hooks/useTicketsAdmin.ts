@@ -10,6 +10,7 @@ export function useTicketsAdmin() {
   const consulta = useQuery({
     queryKey: ["tickets", "admin", filtros],
     queryFn: () => ticketService.todos(filtros),
+    refetchInterval: 30_000,
   });
 
   return { ...consulta, filtros, setFiltros };

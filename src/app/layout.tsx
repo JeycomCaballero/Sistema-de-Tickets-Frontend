@@ -1,14 +1,24 @@
 import type { Metadata } from "next";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { QueryProvider } from "@/components/providers/QueryProvider";
 import { SincronizadorPerfil } from "@/components/providers/SincronizadorPerfil";
 
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "TicketFlow — Mesa de soporte con IA",
+  title: {
+    default: "TicketFlow — Mesa de soporte técnico",
+    template: "%s · TicketFlow",
+  },
   description:
-    "Clasificación automática de solicitudes de soporte con categoría, prioridad y revisión humana. Práctica SENA.",
+    "Centro de soporte técnico con clasificación automática de solicitudes: cada mensaje llega al área correcta, con prioridad y revisión humana cuando hace falta.",
 };
 
 export default function RootLayout({
@@ -17,8 +27,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="es">
-      <body className="flex min-h-screen flex-col bg-white text-slate-800 antialiased">
+    <html lang="es" className={inter.variable}>
+      <body className="flex min-h-screen flex-col bg-white font-sans text-slate-900 antialiased">
         <QueryProvider>
           <SincronizadorPerfil />
           <Navbar />

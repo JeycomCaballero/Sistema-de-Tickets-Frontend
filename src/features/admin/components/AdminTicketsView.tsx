@@ -1,9 +1,17 @@
 "use client";
 
-import { LoaderCircle } from "lucide-react";
+import { useState } from "react";
+import { LoaderCircle, Search } from "lucide-react";
 import { useTicketsAdmin } from "../hooks/useTicketsAdmin";
-import { useActualizarTicket } from "../../tickets/hooks/useActualizarTicket";
-import { TicketCard } from "../../tickets/components/TicketCard";
+import { DetalleTicketAdmin } from "./DetalleTicketAdmin";
+import {
+  BadgeCategoria,
+  BadgeEstado,
+  BadgePrioridad,
+  BadgeRevision,
+} from "../../tickets/components/etiquetas";
+import { EmptyState } from "@/components/ui/empty-state";
+import { haceCuanto } from "@/utils/formatters/dateFormatter";
 import type { EstadoTicket } from "@/types/api.types";
 
 const ESTADOS: { valor: string; etiqueta: string }[] = [
@@ -19,19 +27,45 @@ const PRIORIDADES = [
   { valor: "normal", etiqueta: "Normal" },
 ];
 
-const SELECT =
-  "rounded-lg border border-stone-200 bg-white px-3 py-2 font-mono text-xs uppercase tracking-widest text-stone-600 outline-none transition-colors focus:border-brand-default";
+const CATEGORIAS = [
+  { valor: "", etiqueta: "Todas las áreas" },
+  { valor: "acceso", etiqueta: "Acceso" },
+  { valor: "facturacion", etiqueta: "Facturación" },
+  { valor: "falla_tecnica", etiqueta: "Fallas técnicas" },
+  { valor: "otro", etiqueta: "Otras" },
+];
 
 export function AdminTicketsView() {
   const { data: tickets, isLoading, filtros, setFiltros } = useTicketsAdmin();
-  const actualizar = useActualizarTicket();
+  const [abierto, setAbierto] = useState<string | null>(null);
+  const [busqueda, setBusqueda] = useState("");
+
+  function alBuscar(e: React.FormEvent) {
+    e.preventDefault();
+    setFiltros((f) => ({ ...f, q: busqueda.trim() || undefined }));
+  }
 
   return (
     <section>
       <div className="mb-5 flex flex-wrap items-center gap-3">
+        <form onSubmit={alBuscar} className="relative min-w-56 flex-1 sm:max-w-xs">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+            aria-hidden
+          />
+          <input
+            type="search"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            placeholder="Buscar por texto, cliente o correo…"
+            aria-label="Buscar tickets"
+            className="input-base select-base pl-9"
+          />
+        </form>
+
         <select
           aria-label="Filtrar por estado"
-          className={SELECT}
+          className="input-base select-base w-auto"
           value={filtros.estado ?? ""}
           onChange={(e) =>
             setFiltros((f) => ({
@@ -49,12 +83,15 @@ export function AdminTicketsView() {
 
         <select
           aria-label="Filtrar por prioridad"
-          className={SELECT}
+          className="input-base select-base w-auto"
           value={filtros.prioridad ?? ""}
           onChange={(e) =>
             setFiltros((f) => ({
               ...f,
-              prioridad: (e.target.value || undefined) as "alta" | "normal" | undefined,
+              prioridad: (e.target.value || undefined) as
+                | "alta"
+                | "normal"
+                | undefined,
             }))
           }
         >
@@ -65,10 +102,33 @@ export function AdminTicketsView() {
           ))}
         </select>
 
-        <label className="inline-flex cursor-pointer select-none items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 font-mono text-xs uppercase tracking-widest text-stone-600">
+        <select
+          aria-label="Filtrar por área"
+          className="input-base select-base w-auto"
+          value={filtros.categoria ?? ""}
+          onChange={(e) =>
+            setFiltros((f) => ({
+              ...f,
+              categoria: (e.target.value || undefined) as
+                | "acceso"
+                | "facturacion"
+                | "falla_tecnica"
+                | "otro"
+                | undefined,
+            }))
+          }
+        >
+          {CATEGORIAS.map((c) => (
+            <option key={c.valor} value={c.valor}>
+              {c.etiqueta}
+            </option>
+          ))}
+        </select>
+
+        <label className="inline-flex cursor-pointer select-none items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600">
           <input
             type="checkbox"
-            className="h-4 w-4 accent-[var(--color-brand-default)]"
+            className="h-4 w-4 accent-teal-700"
             checked={filtros.revision ?? false}
             onChange={(e) =>
               setFiltros((f) => ({
@@ -77,34 +137,86 @@ export function AdminTicketsView() {
               }))
             }
           />
-          Solo revisión humana
+          Solo revisión
         </label>
       </div>
 
       {isLoading ? (
-        <div className="flex items-center justify-center rounded-xl border border-stone-200 bg-white py-16">
-          <LoaderCircle className="h-6 w-6 animate-spin text-stone-300" aria-hidden />
+        <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white py-16">
+          <LoaderCircle className="h-6 w-6 animate-spin text-slate-300" aria-hidden />
         </div>
       ) : !tickets || tickets.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-stone-300 bg-white py-16 text-center text-sm text-stone-500">
-          No hay tickets con esos filtros.
-        </p>
+        <EmptyState
+          icono={Search}
+          titulo="No hay tickets con esos filtros"
+          descripcion="Ajusta la búsqueda o limpia los filtros para ver la cola completa."
+        />
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {tickets.map((ticket) => (
-            <TicketCard
-              key={ticket.id}
-              ticket={ticket}
-              onCambiarEstado={(id, estado) =>
-                actualizar.mutate({ id, cambios: { estado } })
-              }
-              onMarcarAtendido={(id, atendidoManual) =>
-                actualizar.mutate({ id, cambios: { atendidoManual } })
-              }
-            />
-          ))}
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+          <table className="w-full min-w-[760px] text-left text-sm">
+            <caption className="sr-only">Cola de tickets de soporte</caption>
+            <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+              <tr>
+                <th scope="col" className="px-4 py-3 font-medium">Solicitud</th>
+                <th scope="col" className="px-4 py-3 font-medium">Cliente</th>
+                <th scope="col" className="px-4 py-3 font-medium">Clasificación</th>
+                <th scope="col" className="px-4 py-3 font-medium">Estado</th>
+                <th scope="col" className="px-4 py-3 font-medium">Recibido</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {tickets.map((ticket) => {
+                const clasificacion = ticket.clasificaciones?.[0];
+                return (
+                  <tr
+                    key={ticket.id}
+                    onClick={() => setAbierto(ticket.id)}
+                    className="cursor-pointer transition-colors hover:bg-slate-50"
+                  >
+                    <td className="max-w-xs px-4 py-3.5">
+                      <p className="truncate font-medium text-slate-900">
+                        {ticket.titulo?.trim() || `Ticket ${ticket.id.slice(0, 8)}`}
+                      </p>
+                      <p className="mt-0.5 line-clamp-1 text-slate-500">
+                        {ticket.texto}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <p className="text-slate-700">
+                        {ticket.cliente?.nombre ?? "Cliente anónimo"}
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        {ticket.cliente?.email ?? "—"}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <div className="flex flex-wrap gap-1.5">
+                        {clasificacion ? (
+                          <>
+                            <BadgeCategoria categoria={clasificacion.categoria} />
+                            <BadgePrioridad prioridad={clasificacion.prioridad} />
+                            <BadgeRevision revision={clasificacion.revision} />
+                          </>
+                        ) : (
+                          <span className="text-xs text-slate-400">—</span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <BadgeEstado estado={ticket.estado} />
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3.5 text-xs text-slate-400">
+                      {haceCuanto(ticket.creadoEn)}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
+
+      <DetalleTicketAdmin ticketId={abierto} onCerrar={() => setAbierto(null)} />
     </section>
   );
 }

@@ -7,5 +7,6 @@ export function useMisTickets() {
   return useQuery({
     queryKey: ["tickets", "mios"],
     queryFn: ticketService.mios,
+    refetchInterval: 30_000,
   });
 }
