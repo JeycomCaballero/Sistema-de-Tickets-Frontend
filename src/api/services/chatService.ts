@@ -11,42 +11,31 @@ export interface EventoEstado {
 }
 
 export interface CallbacksStream {
-  onConectado?: (info: { ticketId: string }) => void;
   onMensaje?: (evento: EventoMensaje) => void;
   onEstado?: (evento: EventoEstado) => void;
-  onError?: () => void;
 }
 
 export function conectarStream(
   ticketId: string,
-  token: string,
+  obtenerToken: () => string | null,
   callbacks: CallbacksStream,
 ): () => void {
   if (typeof window === "undefined") return () => {};
 
-  const url = urlStreamTicket(ticketId, token);
   let fuente: EventSource | null = null;
   let cerrado = false;
   let reconectar: ReturnType<typeof setTimeout> | null = null;
 
   const abrir = () => {
-    fuente = new EventSource(url);
-
-    fuente.addEventListener("conectado", (e) => {
-      try {
-        const datos = JSON.parse((e as MessageEvent).data) as { ticketId: string };
-        callbacks.onConectado?.(datos);
-      } catch {
-        /* ignore */
-      }
-    });
+    const token = obtenerToken();
+    if (!token) return;
+    fuente = new EventSource(urlStreamTicket(ticketId, token));
 
     fuente.addEventListener("mensaje", (e) => {
       try {
         const datos = JSON.parse((e as MessageEvent).data) as EventoMensaje;
         callbacks.onMensaje?.(datos);
       } catch {
-        /* ignore */
       }
     });
 
@@ -55,16 +44,14 @@ export function conectarStream(
         const datos = JSON.parse((e as MessageEvent).data) as EventoEstado;
         callbacks.onEstado?.(datos);
       } catch {
-        /* ignore */
       }
     });
 
     fuente.onerror = () => {
-      callbacks.onError?.();
       fuente?.close();
       fuente = null;
       if (!cerrado) {
-        reconectar = setTimeout(abrir, 3_000);
+        reconectar = setTimeout(abrir, 5_000);
       }
     };
   };

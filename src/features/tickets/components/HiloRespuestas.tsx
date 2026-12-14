@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ImagePlus, LoaderCircle, Send, X, ZoomIn } from "lucide-react";
 import { useResponderTicket } from "../hooks/useResponderTicket";
-import { useChatStream, type EstadoStream } from "../hooks/useChatStream";
+import { useChatStream } from "../hooks/useChatStream";
 import { haceCuanto } from "@/utils/formatters/dateFormatter";
 import { urlImagen } from "@/api/services/ticketService";
 import { useAuthStore } from "@/store/authStore";
@@ -169,20 +169,6 @@ export function HiloRespuestas({ respuestas }: { respuestas: RespuestaTicket[] }
   );
 }
 
-function EstadoTiempoReal({ estado }: { estado: EstadoStream }) {
-  const config = {
-    conectado: { texto: "En tiempo real", punto: "bg-emerald-500", textoColor: "text-emerald-700" },
-    conectando: { texto: "Conectando…", punto: "bg-amber-500", textoColor: "text-amber-700" },
-    desconectado: { texto: "Sin conexión en vivo", punto: "bg-slate-400", textoColor: "text-slate-500" },
-  }[estado];
-  return (
-    <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${config.textoColor}`}>
-      <span className={`h-2 w-2 rounded-full ${config.punto} ${estado === "conectando" ? "animate-pulse" : ""}`} />
-      {config.texto}
-    </span>
-  );
-}
-
 export function CajaResponder({ ticketId }: { ticketId: string }) {
   const responder = useResponderTicket();
   const [mensaje, setMensaje] = useState("");
@@ -203,9 +189,6 @@ export function CajaResponder({ ticketId }: { ticketId: string }) {
     });
     const espacio = MAX_IMAGENES - pendientes.length;
     const recortadas = nuevas.slice(0, espacio);
-    if (recortadas.length < nuevas.length) {
-      // se ignoraron algunas por el limite
-    }
     setPendientes((act) => [...act, ...recortadas]);
     setPreviews((act) => [...act, ...recortadas.map((f) => URL.createObjectURL(f))]);
   }
@@ -318,13 +301,10 @@ export function ConversacionTicket({
   respuestas: RespuestaTicket[];
   notaEstado?: React.ReactNode;
 }) {
-  const estado = useChatStream(ticketId);
+  useChatStream(ticketId);
   return (
     <section>
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-slate-900">Conversación</h3>
-        <EstadoTiempoReal estado={estado} />
-      </div>
+      <h3 className="mb-3 text-sm font-semibold text-slate-900">Conversación</h3>
       <HiloRespuestas respuestas={respuestas} />
       <div className="mt-4">
         <CajaResponder ticketId={ticketId} />
