@@ -2,18 +2,22 @@ import {
   AlertTriangle,
   CircleCheck,
   Clock,
+  CopyX,
   CreditCard,
+  Layers,
   Lock,
   MessageSquareMore,
   ShieldAlert,
   Sparkles,
   Tag,
+  UserCog,
   Wrench,
 } from "lucide-react";
 import type {
   Categoria,
   EstadoTicket,
   Fuente,
+  OrigenTicket,
   Prioridad,
 } from "@/types/api.types";
 import { Badge } from "@/components/ui/badge";
@@ -49,6 +53,12 @@ export const ETIQUETA_FUENTE: Record<Fuente, string> = {
   local: "Reglas locales",
   precheck: "Prechequeo",
   error_ia: "Fallo de IA",
+  invalidado: "Invalidado",
+};
+
+export const ETIQUETA_ORIGEN: Record<OrigenTicket, string> = {
+  usuario: "Usuario",
+  lote: "Lote",
 };
 
 export function BadgeCategoria({ categoria }: { categoria: Categoria }) {
@@ -124,5 +134,49 @@ export function BadgeRespuestas({ total }: { total?: number }) {
       <MessageSquareMore className="h-3 w-3" aria-hidden />
       {total}
     </Badge>
+  );
+}
+
+export function BadgeOrigen({ origen }: { origen?: OrigenTicket | null }) {
+  if (!origen) return null;
+  if (origen === "usuario") {
+    return (
+      <Badge variante="outline">
+        <UserCog className="h-3 w-3" aria-hidden />
+        {ETIQUETA_ORIGEN.usuario}
+      </Badge>
+    );
+  }
+  return (
+    <Badge variante="neutral">
+      <Layers className="h-3 w-3" aria-hidden />
+      {ETIQUETA_ORIGEN.lote}
+    </Badge>
+  );
+}
+
+export function BadgeInvalidado() {
+  return (
+    <Badge variante="danger">
+      <CopyX className="h-3 w-3" aria-hidden />
+      Invalidado
+    </Badge>
+  );
+}
+
+export function BadgeReasignado({
+  original,
+  reasignado,
+}: {
+  original: string;
+  reasignado: string;
+}) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-700">
+      ID reasignado:{" "}
+      <span className="font-mono line-through text-slate-400">{original}</span>
+      <span aria-hidden>→</span>
+      <span className="font-mono font-semibold">{reasignado}</span>
+    </span>
   );
 }

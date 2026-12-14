@@ -1,7 +1,10 @@
 import { axiosClient } from "../config/axiosClient";
+import { getUrlApi } from "../config/api-config";
 import type {
   EstadoTicket,
   EstadisticasTickets,
+  ImagenAdjunta,
+  OrigenTicket,
   RespuestaCrearTicket,
   RespuestaTicket,
   Ticket,
@@ -14,6 +17,20 @@ export interface FiltrosTickets {
   categoria?: "acceso" | "facturacion" | "falla_tecnica" | "otro";
   revision?: boolean;
   q?: string;
+  origen?: OrigenTicket;
+}
+
+function apiOrigin(): string {
+  return getUrlApi().replace(/\/api\/?$/, "");
+}
+
+export function urlImagen(rel: string): string {
+  if (/^https?:\/\//i.test(rel)) return rel;
+  return `${apiOrigin()}${rel.startsWith("/") ? "" : "/"}${rel}`;
+}
+
+export function urlStreamTicket(ticketId: string, token: string): string {
+  return `${apiOrigin()}/chat/ticket/${ticketId}/stream?token=${encodeURIComponent(token)}`;
 }
 
 export const ticketService = {
@@ -61,11 +78,32 @@ export const ticketService = {
   responder: async (
     id: string,
     mensaje: string,
+    imagenes?: ImagenAdjunta[],
   ): Promise<{ respuesta: RespuestaTicket; estado: EstadoTicket }> => {
     const { data } = await axiosClient.post(`/tickets/${id}/respuestas`, {
       mensaje,
+      imagenes: imagenes && imagenes.length > 0 ? imagenes : undefined,
     });
     return data;
+  },
+
+  subirImagen: async (id: string, archivo: File): Promise<ImagenAdjunta> => {
+    const formulario = new FormData();
+    formulario.append("imagen", archivo);
+    const { data } = await axiosClient.post<ImagenAdjunta>(
+      `/tickets/${id}/imagenes`,
+      formulario,
+      { timeout: 60_000 },
+    );
+    return data;
+  },
+
+  reporteCsv: async (filtros?: FiltrosTickets): Promise<Blob> => {
+    const respuesta = await axiosClient.get("/tickets/reporte", {
+      params: filtros,
+      responseType: "blob",
+    });
+    return respuesta.data as Blob;
   },
 
   estadisticas: async (): Promise<EstadisticasTickets> => {

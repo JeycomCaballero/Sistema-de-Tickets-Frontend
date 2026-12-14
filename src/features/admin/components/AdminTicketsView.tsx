@@ -1,18 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { LoaderCircle, Search } from "lucide-react";
+import { Download, LoaderCircle, Search } from "lucide-react";
+import { toast } from "sonner";
 import { useTicketsAdmin } from "../hooks/useTicketsAdmin";
 import { DetalleTicketAdmin } from "./DetalleTicketAdmin";
 import {
   BadgeCategoria,
   BadgeEstado,
+  BadgeOrigen,
   BadgePrioridad,
   BadgeRevision,
 } from "../../tickets/components/etiquetas";
 import { EmptyState } from "@/components/ui/empty-state";
 import { haceCuanto } from "@/utils/formatters/dateFormatter";
-import type { EstadoTicket } from "@/types/api.types";
+import { ticketService } from "@/api/services/ticketService";
+import { traducirError, logTecnico } from "@/utils/helpers/error-messages";
+import type { EstadoTicket, OrigenTicket } from "@/types/api.types";
 
 const ESTADOS: { valor: string; etiqueta: string }[] = [
   { valor: "", etiqueta: "Todos los estados" },
@@ -35,14 +39,40 @@ const CATEGORIAS = [
   { valor: "otro", etiqueta: "Otras" },
 ];
 
+const ORIGENES: { valor: string; etiqueta: string }[] = [
+  { valor: "", etiqueta: "Todo el origen" },
+  { valor: "usuario", etiqueta: "De usuario" },
+  { valor: "lote", etiqueta: "De lote" },
+];
+
 export function AdminTicketsView() {
   const { data: tickets, isLoading, filtros, setFiltros } = useTicketsAdmin();
   const [abierto, setAbierto] = useState<string | null>(null);
   const [busqueda, setBusqueda] = useState("");
+  const [descargando, setDescargando] = useState(false);
 
   function alBuscar(e: React.FormEvent) {
     e.preventDefault();
     setFiltros((f) => ({ ...f, q: busqueda.trim() || undefined }));
+  }
+
+  async function alDescargarReporte() {
+    setDescargando(true);
+    try {
+      const blob = await ticketService.reporteCsv(filtros);
+      const url = URL.createObjectURL(blob);
+      const enlace = document.createElement("a");
+      enlace.href = url;
+      enlace.download = `reporte-tickets-${new Date().toISOString().slice(0, 10)}.csv`;
+      enlace.click();
+      URL.revokeObjectURL(url);
+      toast.success("Reporte CSV descargado");
+    } catch (error) {
+      logTecnico("Fallo la descarga del reporte CSV", error);
+      toast.error(traducirError(error));
+    } finally {
+      setDescargando(false);
+    }
   }
 
   return (
@@ -57,7 +87,7 @@ export function AdminTicketsView() {
             type="search"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Buscar por texto, cliente o correo…"
+            placeholder="Buscar por texto, ID externo, cliente o correo…"
             aria-label="Buscar tickets"
             className="input-base select-base pl-9"
           />
@@ -125,6 +155,24 @@ export function AdminTicketsView() {
           ))}
         </select>
 
+        <select
+          aria-label="Filtrar por origen"
+          className="input-base select-base w-auto"
+          value={filtros.origen ?? ""}
+          onChange={(e) =>
+            setFiltros((f) => ({
+              ...f,
+              origen: (e.target.value || undefined) as OrigenTicket | undefined,
+            }))
+          }
+        >
+          {ORIGENES.map((o) => (
+            <option key={o.valor} value={o.valor}>
+              {o.etiqueta}
+            </option>
+          ))}
+        </select>
+
         <label className="inline-flex cursor-pointer select-none items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600">
           <input
             type="checkbox"
@@ -139,6 +187,20 @@ export function AdminTicketsView() {
           />
           Solo revisión
         </label>
+
+        <button
+          type="button"
+          onClick={alDescargarReporte}
+          disabled={descargando}
+          className="btn btn-outline btn-sm"
+        >
+          {descargando ? (
+            <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden />
+          ) : (
+            <Download className="h-3.5 w-3.5" aria-hidden />
+          )}
+          Reporte CSV
+        </button>
       </div>
 
       {isLoading ? (
@@ -149,12 +211,12 @@ export function AdminTicketsView() {
         <EmptyState
           icono={Search}
           titulo="No hay tickets con esos filtros"
-          descripcion="Ajusta la búsqueda o limpia los filtros para ver la cola completa."
+          descripcion="Ajusta la búsqueda o limpia los filtros para ver el historial completo (tickets de usuario y de lote)."
         />
       ) : (
         <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-          <table className="w-full min-w-[760px] text-left text-sm">
-            <caption className="sr-only">Cola de tickets de soporte</caption>
+          <table className="w-full min-w-[820px] text-left text-sm">
+            <caption className="sr-only">Historial de tickets de soporte</caption>
             <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
               <tr>
                 <th scope="col" className="px-4 py-3 font-medium">Solicitud</th>
@@ -174,16 +236,24 @@ export function AdminTicketsView() {
                     className="cursor-pointer transition-colors hover:bg-slate-50"
                   >
                     <td className="max-w-xs px-4 py-3.5">
-                      <p className="truncate font-medium text-slate-900">
-                        {ticket.titulo?.trim() || `Ticket ${ticket.id.slice(0, 8)}`}
-                      </p>
+                      <div className="flex items-center gap-2">
+                        <p className="truncate font-medium text-slate-900">
+                          {ticket.titulo?.trim() || `Ticket ${ticket.id.slice(0, 8)}`}
+                        </p>
+                        <BadgeOrigen origen={ticket.origen} />
+                      </div>
+                      {ticket.idExterno && (
+                        <p className="mt-0.5 font-mono text-xs text-slate-400">
+                          ID archivo: {ticket.idExterno}
+                        </p>
+                      )}
                       <p className="mt-0.5 line-clamp-1 text-slate-500">
                         {ticket.texto}
                       </p>
                     </td>
                     <td className="px-4 py-3.5">
                       <p className="text-slate-700">
-                        {ticket.cliente?.nombre ?? "Cliente anónimo"}
+                        {ticket.cliente?.nombre ?? "Carga masiva"}
                       </p>
                       <p className="text-xs text-slate-400">
                         {ticket.cliente?.email ?? "—"}
