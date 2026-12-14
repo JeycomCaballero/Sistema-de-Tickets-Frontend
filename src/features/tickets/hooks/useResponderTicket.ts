@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ticketService } from "@/api/services/ticketService";
 import { traducirError } from "@/utils/helpers/error-messages";
-import type { ImagenAdjunta, RespuestaTicket, EstadoTicket } from "@/types/api.types";
+import type { ImagenAdjunta, RespuestaTicket, EstadoTicket, TicketDetalle } from "@/types/api.types";
 
 interface VariablesResponder {
   id: string;
@@ -30,7 +30,20 @@ export function useResponderTicket() {
       return ticketService.responder(id, mensaje, adjuntas);
     },
     onSuccess: (datos, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["tickets", "detalle", variables.id] });
+      const claveDetalle = ["tickets", "detalle", variables.id] as const;
+      if (queryClient.getQueryData(claveDetalle)) {
+        queryClient.setQueryData<TicketDetalle>(claveDetalle, (antiguo) => {
+          if (!antiguo) return antiguo;
+          if (antiguo.respuestas.some((r) => r.id === datos.respuesta.id)) return antiguo;
+          return {
+            ...antiguo,
+            estado: datos.estado,
+            respuestas: [...antiguo.respuestas, datos.respuesta],
+          };
+        });
+      } else {
+        queryClient.invalidateQueries({ queryKey: claveDetalle });
+      }
       queryClient.invalidateQueries({ queryKey: ["tickets", "admin"] });
       queryClient.invalidateQueries({ queryKey: ["tickets", "mios"] });
       toast.success("Respuesta enviada");

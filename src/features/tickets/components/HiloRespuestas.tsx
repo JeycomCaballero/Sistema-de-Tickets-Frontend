@@ -6,6 +6,7 @@ import { useResponderTicket } from "../hooks/useResponderTicket";
 import { useChatStream } from "../hooks/useChatStream";
 import { haceCuanto } from "@/utils/formatters/dateFormatter";
 import { urlImagen } from "@/api/services/ticketService";
+import { avisarEscribiendo } from "@/api/services/chatService";
 import { useAuthStore } from "@/store/authStore";
 import type { ImagenAdjunta, RespuestaTicket } from "@/types/api.types";
 
@@ -175,6 +176,7 @@ export function CajaResponder({ ticketId }: { ticketId: string }) {
   const [pendientes, setPendientes] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
   const inputImagen = useRef<HTMLInputElement | null>(null);
+  const ultimoAviso = useRef(0);
 
   useEffect(() => {
     return () => previews.forEach((p) => URL.revokeObjectURL(p));
@@ -199,6 +201,14 @@ export function CajaResponder({ ticketId }: { ticketId: string }) {
       URL.revokeObjectURL(act[i]);
       return act.filter((_, idx) => idx !== i);
     });
+  }
+
+  function alCambiarTexto(texto: string) {
+    setMensaje(texto);
+    const ahora = Date.now();
+    if (!texto.trim() || ahora - ultimoAviso.current < 2_500) return;
+    ultimoAviso.current = ahora;
+    avisarEscribiendo(ticketId).catch(() => {});
   }
 
   function alEnviar(e: React.FormEvent) {
@@ -245,7 +255,7 @@ export function CajaResponder({ ticketId }: { ticketId: string }) {
       <div className="flex items-end gap-2">
         <textarea
           value={mensaje}
-          onChange={(e) => setMensaje(e.target.value)}
+          onChange={(e) => alCambiarTexto(e.target.value)}
           rows={2}
           placeholder="Escribe una respuesta…"
           aria-label="Escribir respuesta"
@@ -301,10 +311,30 @@ export function ConversacionTicket({
   respuestas: RespuestaTicket[];
   notaEstado?: React.ReactNode;
 }) {
-  useChatStream(ticketId);
+  const user = useAuthStore((s) => s.user);
+  const [escribiendo, setEscribiendo] = useState<{ nombre: string; ts: number } | null>(null);
+
+  useChatStream(ticketId, {
+    onEscribiendo: (ev) => {
+      if (ev.usuarioId === user?.id) return;
+      setEscribiendo({ nombre: ev.nombre, ts: Date.now() });
+    },
+  });
+
+  useEffect(() => {
+    if (!escribiendo) return;
+    const temporizador = setTimeout(() => setEscribiendo(null), 4_000);
+    return () => clearTimeout(temporizador);
+  }, [escribiendo]);
+
   return (
     <section>
-      <h3 className="mb-3 text-sm font-semibold text-slate-900">Conversación</h3>
+      <div className="mb-3">
+        <h3 className="text-sm font-semibold text-slate-900">Conversación</h3>
+        <p className="h-4 text-xs text-slate-500" aria-live="polite">
+          {escribiendo ? `${escribiendo.nombre} está escribiendo…` : ""}
+        </p>
+      </div>
       <HiloRespuestas respuestas={respuestas} />
       <div className="mt-4">
         <CajaResponder ticketId={ticketId} />

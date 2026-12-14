@@ -1,18 +1,28 @@
 import { urlStreamTicket } from "./ticketService";
-import type { RespuestaTicket } from "@/types/api.types";
+import { axiosClient } from "@/api/config/axiosClient";
+import type { RespuestaTicket, EstadoTicket } from "@/types/api.types";
 
 export interface EventoMensaje {
   respuesta: RespuestaTicket;
-  estado: string;
+  estado: EstadoTicket;
 }
 export interface EventoEstado {
   id: string;
-  estado: string;
+  estado: EstadoTicket;
+}
+export interface EventoEscribiendo {
+  usuarioId: string;
+  nombre: string;
 }
 
 export interface CallbacksStream {
   onMensaje?: (evento: EventoMensaje) => void;
   onEstado?: (evento: EventoEstado) => void;
+  onEscribiendo?: (evento: EventoEscribiendo) => void;
+}
+
+export function avisarEscribiendo(ticketId: string): Promise<void> {
+  return axiosClient.post(`/chat/ticket/${ticketId}/escribiendo`).then(() => undefined);
 }
 
 export function conectarStream(
@@ -43,6 +53,14 @@ export function conectarStream(
       try {
         const datos = JSON.parse((e as MessageEvent).data) as EventoEstado;
         callbacks.onEstado?.(datos);
+      } catch {
+      }
+    });
+
+    fuente.addEventListener("escribiendo", (e) => {
+      try {
+        const datos = JSON.parse((e as MessageEvent).data) as EventoEscribiendo;
+        callbacks.onEscribiendo?.(datos);
       } catch {
       }
     });
