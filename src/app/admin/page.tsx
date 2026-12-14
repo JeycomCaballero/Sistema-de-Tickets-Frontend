@@ -11,7 +11,7 @@ import { UsuariosView } from "@/features/admin/components/UsuariosView";
 type Pestania = "cola" | "clasificacion" | "lote" | "usuarios";
 
 const PESTANAS: { id: Pestania; etiqueta: string }[] = [
-  { id: "cola", etiqueta: "Cola de tickets" },
+  { id: "cola", etiqueta: "Historial de tickets" },
   { id: "clasificacion", etiqueta: "Clasificación IA" },
   { id: "lote", etiqueta: "Lotes" },
   { id: "usuarios", etiqueta: "Usuarios" },

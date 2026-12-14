@@ -4,7 +4,7 @@ import { LoaderCircle } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { useDetalleTicket } from "../hooks/useDetalleTicket";
 import { useCerrarTicket } from "../hooks/useCerrarTicket";
-import { CajaResponder, HiloRespuestas } from "./HiloRespuestas";
+import { ConversacionTicket } from "./HiloRespuestas";
 import {
   BadgeCategoria,
   BadgeEstado,
@@ -70,14 +70,11 @@ export function TicketDetalleModal({
             )}
           </section>
 
-          <section>
-            <h3 className="mb-3 text-sm font-semibold text-slate-900">
-              Conversación
-            </h3>
-            <HiloRespuestas respuestas={ticket.respuestas ?? []} />
-            {ticket.estado !== "resuelto" ? (
-              <div className="mt-4">
-                <CajaResponder ticketId={ticket.id} />
+          <ConversacionTicket
+            ticketId={ticket.id}
+            respuestas={ticket.respuestas ?? []}
+            notaEstado={
+              ticket.estado !== "resuelto" ? (
                 <button
                   type="button"
                   onClick={() => cerrar.mutate(ticket.id)}
@@ -89,19 +86,14 @@ export function TicketDetalleModal({
                   )}
                   Mi problema está resuelto, cerrar ticket
                 </button>
-              </div>
-            ) : (
-              <p className="mt-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-                Este ticket está resuelto. Si respondes, se reabre
-                automáticamente.
-              </p>
-            )}
-            {ticket.estado === "resuelto" && (
-              <div className="mt-3">
-                <CajaResponder ticketId={ticket.id} />
-              </div>
-            )}
-          </section>
+              ) : (
+                <p className="mt-3 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+                  Este ticket está resuelto. Si respondes, se reabre
+                  automáticamente.
+                </p>
+              )
+            }
+          />
         </div>
       )}
     </Modal>

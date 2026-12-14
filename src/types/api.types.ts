@@ -8,8 +8,16 @@ export interface ApiErrorBody {
 export type Categoria = "acceso" | "facturacion" | "falla_tecnica" | "otro";
 export type Prioridad = "alta" | "normal";
 export type EstadoTicket = "abierto" | "en_proceso" | "resuelto";
-export type Fuente = "gemini" | "local" | "precheck" | "error_ia";
+export type Fuente = "gemini" | "local" | "precheck" | "error_ia" | "invalidado";
 export type Rol = "admin" | "user";
+export type OrigenTicket = "usuario" | "lote";
+
+export interface ImagenAdjunta {
+  url: string;
+  nombre: string;
+  tipo: string;
+  tamano: number;
+}
 
 export interface Usuario {
   id: string;
@@ -49,6 +57,7 @@ export interface RespuestaTicket {
   autorNombre: string;
   esStaff: boolean;
   mensaje: string;
+  imagenes?: ImagenAdjunta[] | null;
   creadoEn: string;
 }
 
@@ -59,6 +68,8 @@ export interface Ticket {
   usuarioId?: string | null;
   estado: EstadoTicket;
   atendidoManual: boolean;
+  idExterno?: string | null;
+  origen?: OrigenTicket;
   creadoEn: string;
   totalRespuestas?: number;
   cliente?: { nombre: string; email: string } | null;
@@ -80,12 +91,17 @@ export interface RespuestaCrearTicket {
 
 export interface ResultadoLote {
   id: string;
-  categoria: Categoria;
-  prioridad: Prioridad;
+  categoria: Categoria | "";
+  prioridad: Prioridad | "";
   revision: boolean;
   motivo: string;
   fuente: Fuente;
   ms: number;
+  invalidado?: boolean;
+  motivoInvalidacion?: string;
+  idOriginal?: string;
+  idReasignado?: string;
+  ticketId?: string;
 }
 
 export interface EjecucionLote {
@@ -93,6 +109,8 @@ export interface EjecucionLote {
   total: number;
   totalAlta: number;
   totalRevision: number;
+  totalInvalidados: number;
+  totalReasignados: number;
   duracionMs: number;
   creadoEn: string;
   nombreArchivo?: string | null;
@@ -104,6 +122,7 @@ export interface EstadisticasTickets {
   abiertos: number;
   enProceso: number;
   resueltos: number;
+  delLote: number;
   altaPrioridad: number;
   enRevision: number;
   porCategoria: Record<string, number>;

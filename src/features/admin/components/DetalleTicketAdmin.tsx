@@ -5,7 +5,7 @@ import { Modal } from "@/components/ui/modal";
 import { useDetalleTicket } from "../../tickets/hooks/useDetalleTicket";
 import { useActualizarTicket } from "../../tickets/hooks/useActualizarTicket";
 import { useCerrarTicket } from "../../tickets/hooks/useCerrarTicket";
-import { CajaResponder, HiloRespuestas } from "../../tickets/components/HiloRespuestas";
+import { ConversacionTicket } from "../../tickets/components/HiloRespuestas";
 import { PipelineClasificacion } from "./PipelineClasificacion";
 import { BadgeEstado, BadgeRevision } from "../../tickets/components/etiquetas";
 import { formatearFecha } from "@/utils/formatters/dateFormatter";
@@ -128,19 +128,16 @@ export function DetalleTicketAdmin({
             </section>
           )}
 
-          <section>
-            <h3 className="mb-3 text-sm font-semibold text-slate-900">
-              Conversación con el cliente
-            </h3>
-            <HiloRespuestas respuestas={ticket.respuestas ?? []} />
-            <div className="mt-4">
-              <CajaResponder ticketId={ticket.id} />
+          <ConversacionTicket
+            ticketId={ticket.id}
+            respuestas={ticket.respuestas ?? []}
+            notaEstado={
               <p className="mt-2 text-xs text-slate-400">
                 Al responder, un ticket abierto pasa automáticamente a “en
                 proceso”.
               </p>
-            </div>
-          </section>
+            }
+          />
         </div>
       )}
     </Modal>

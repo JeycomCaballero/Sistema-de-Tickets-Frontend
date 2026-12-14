@@ -41,6 +41,7 @@ export function EstadisticasCards() {
         valor={stats?.total ?? 0}
         icono={Clock}
         tono="brand"
+        detalle={`${stats?.delLote ?? 0} del lote · ${Math.max((stats?.total ?? 0) - (stats?.delLote ?? 0), 0)} de usuario`}
       />
     </div>
   );

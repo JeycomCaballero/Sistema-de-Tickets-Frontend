@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Copy,
+  CopyX,
   Download,
   FileJson,
   FileSpreadsheet,
   LoaderCircle,
   Play,
   RotateCw,
+  Shuffle,
   Timer,
   UploadCloud,
   X,
@@ -20,26 +22,62 @@ import { useUltimoLote } from "../hooks/useUltimoLote";
 import {
   BadgeCategoria,
   BadgeFuente,
+  BadgeInvalidado,
   BadgePrioridad,
+  BadgeReasignado,
   BadgeRevision,
 } from "../../tickets/components/etiquetas";
 import { formatearFecha } from "@/utils/formatters/dateFormatter";
-import type { EjecucionLote, ResultadoLote } from "@/types/api.types";
+import type {
+  Categoria,
+  EjecucionLote,
+  Prioridad,
+  ResultadoLote,
+} from "@/types/api.types";
 
 const FORMATOS_ADMITIDOS = [".json", ".xlsx"];
 const LIMITE_MB = 2;
 
 function FilaResultado({ resultado }: { resultado: ResultadoLote }) {
+  if (resultado.invalidado) {
+    return (
+      <tr className="animar-fila align-top bg-rose-50/50">
+        <td className="px-4 py-3">
+          <span className="font-mono text-xs font-semibold text-slate-400 line-through">
+            {resultado.id}
+          </span>
+        </td>
+        <td className="px-4 py-3" colSpan={4}>
+          <BadgeInvalidado />
+        </td>
+        <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-300">—</td>
+        <td className="px-4 py-3 text-xs leading-relaxed text-rose-700">
+          {resultado.motivoInvalidacion ?? resultado.motivo}
+        </td>
+      </tr>
+    );
+  }
+
   return (
     <tr className="animar-fila align-top">
-      <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-900">
-        {resultado.id}
+      <td className="px-4 py-3">
+        <p className="font-mono text-xs font-semibold text-slate-900">
+          {resultado.id}
+        </p>
+        {resultado.idReasignado && resultado.idOriginal && (
+          <div className="mt-1.5">
+            <BadgeReasignado
+              original={resultado.idOriginal}
+              reasignado={resultado.idReasignado}
+            />
+          </div>
+        )}
       </td>
       <td className="px-4 py-3">
-        <BadgeCategoria categoria={resultado.categoria} />
+        <BadgeCategoria categoria={resultado.categoria as Categoria} />
       </td>
       <td className="px-4 py-3">
-        <BadgePrioridad prioridad={resultado.prioridad} />
+        <BadgePrioridad prioridad={resultado.prioridad as Prioridad} />
       </td>
       <td className="px-4 py-3">
         {resultado.revision ? (
@@ -153,15 +191,15 @@ export function LoteView() {
 
   function salidaDelReto() {
     if (!ejecucion) return [];
-    return ejecucion.resultados.map(
-      ({ id, categoria, prioridad, revision, motivo }) => ({
+    return ejecucion.resultados
+      .filter((r) => !r.invalidado)
+      .map(({ id, categoria, prioridad, revision, motivo }) => ({
         id,
         categoria,
         prioridad,
         revision,
         motivo,
-      }),
-    );
+      }));
   }
 
   function alCopiarJson() {
@@ -205,9 +243,10 @@ export function LoteView() {
               <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">
                 tickets.json
               </code>{" "}
-              del servidor, clasifica cada mensaje conservando el orden y muestra
-              cómo se leyó cada uno. Los vacíos se resuelven antes del
-              clasificador y un fallo puntual nunca aborta el lote.
+              del servidor, clasifica cada mensaje conservando el orden y guarda
+              cada ticket en el historial. Los IDs duplicados dentro del archivo
+              se invalidan (se procesa solo el válido) y los que ya existen en la
+              base de datos se reasignan automáticamente.
             </p>
           </div>
           <button
@@ -226,9 +265,9 @@ export function LoteView() {
         </div>
 
         {ejecucion && (
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             <div className="rounded-lg bg-slate-50 px-4 py-3">
-              <p className="text-xs text-slate-500">Tickets procesados</p>
+              <p className="text-xs text-slate-500">Procesados</p>
               <p className="mt-0.5 text-xl font-semibold text-slate-900">
                 {ejecucion.total}
               </p>
@@ -245,10 +284,28 @@ export function LoteView() {
                 {ejecucion.totalRevision}
               </p>
             </div>
+            <div className="rounded-lg bg-rose-50 px-4 py-3">
+              <p className="flex items-center gap-1 text-xs text-rose-700">
+                <CopyX className="h-3 w-3" aria-hidden />
+                Invalidados
+              </p>
+              <p className="mt-0.5 text-xl font-semibold text-rose-700">
+                {ejecucion.totalInvalidados}
+              </p>
+            </div>
+            <div className="rounded-lg bg-sky-50 px-4 py-3">
+              <p className="flex items-center gap-1 text-xs text-sky-700">
+                <Shuffle className="h-3 w-3" aria-hidden />
+                ID reasignados
+              </p>
+              <p className="mt-0.5 text-xl font-semibold text-sky-700">
+                {ejecucion.totalReasignados}
+              </p>
+            </div>
             <div className="rounded-lg bg-slate-50 px-4 py-3">
               <p className="flex items-center gap-1 text-xs text-slate-500">
                 <Timer className="h-3 w-3" aria-hidden />
-                Duración total
+                Duración
               </p>
               <p className="mt-0.5 text-xl font-semibold text-slate-900">
                 {(ejecucion.duracionMs / 1000).toFixed(1)} s
@@ -273,17 +330,8 @@ export function LoteView() {
             .xlsx
           </code>{" "}
           con las columnas <span className="font-medium">id</span> y{" "}
-          <span className="font-medium">texto</span>. Cada fila se clasifica en
-          orden, igual que el lote del servidor. Tienes archivos de prueba en la
-          carpeta del back:{" "}
-          <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">
-            lote-pruebas.json
-          </code>{" "}
-          y{" "}
-          <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">
-            lote-pruebas.xlsx
-          </code>
-          .
+          <span className="font-medium">texto</span>. Se aplican las dos
+          validaciones de IDs y cada ticket válido se guarda en el historial.
         </p>
 
         <div className="mt-5 grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
@@ -433,8 +481,8 @@ export function LoteView() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {resultadosVisibles.map((resultado) => (
-                  <FilaResultado key={resultado.id} resultado={resultado} />
+                {resultadosVisibles.map((resultado, i) => (
+                  <FilaResultado key={`${resultado.id}-${i}`} resultado={resultado} />
                 ))}
                 {enVivo && (
                   <tr>
