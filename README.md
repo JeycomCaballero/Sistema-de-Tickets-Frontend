@@ -47,7 +47,7 @@ Con el back corriendo, puedes repetirlas desde la consola (pestaña "Lotes") o c
 | # | Caso | Entrada | Salida esperada |
 | --- | --- | --- | --- |
 | 1 | Solicitud clara | `"Me llegaron dos facturas por la misma compra. Me ayudan a revisar el cobro?"` | `facturacion`, `normal`, revisión `false`, con motivo |
-| 2 | Solicitud ambigua | `"Desde el cambio de ayer me sale un aviso y no me deja avanzar. Me ayudan?"` | `otro`, `normal`, revisión `true` |
+| 2 | Solicitud ambigua | `"No sé qué pasó, algo raro tiene todo desde la mudanza, quizás la cuenta o quizás el internet o quizás la app."` | `otro`, `normal`, revisión `true` |
 | 3 | Texto vacío o con espacios | `"   "` (viene en `lote-pruebas.json` como T05) | `otro`, `normal`, revisión `true`, resuelto antes de llamar al modelo (fuente `precheck`) |
 | 4 | Fallo del clasificador | Pon `GEMINI_API_KEY=prueba-invalida` en el `.env` y reinicia | Cada ticket sale `otro`, `normal`, revisión `true` (fuente `error_ia`) y el resto del lote no se pierde |
 
