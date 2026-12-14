@@ -1,40 +1,44 @@
+"use client";
+
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { Usuario } from "@/types/api.types";
+import type { Rol, Usuario } from "@/types/api.types";
 
-interface AuthState {
-  token: string | null;
+interface EstadoAuth {
+  accessToken: string | null;
+  refreshToken: string | null;
   user: Usuario | null;
-
-  login: (user: Usuario, token: string) => void;
+  login: (usuario: Usuario, accessToken: string, refreshToken: string) => void;
+  actualizarTokens: (accessToken: string, refreshToken: string) => void;
+  sincronizarUser: (usuario: Usuario) => void;
   logout: () => void;
-  sincronizarUser: (user: Usuario) => void;
-  tieneAlgunRol: (...roles: string[]) => boolean;
+  tieneAlgunRol: (...roles: Rol[]) => boolean;
 }
 
-export const useAuthStore = create<AuthState>()(
+export const useAuthStore = create<EstadoAuth>()(
   persist(
     (set, get) => ({
-      token: null,
+      accessToken: null,
+      refreshToken: null,
       user: null,
-
-      login: (user, token) => set({ user, token }),
-
-      logout: () => set({ user: null, token: null }),
-
-      sincronizarUser: (user) => set({ user }),
-
-      tieneAlgunRol: (...rolesBuscados) => {
+      login: (usuario, accessToken, refreshToken) =>
+        set({ user: usuario, accessToken, refreshToken }),
+      actualizarTokens: (accessToken, refreshToken) =>
+        set({ accessToken, refreshToken }),
+      sincronizarUser: (usuario) => set({ user: usuario }),
+      logout: () =>
+        set({ accessToken: null, refreshToken: null, user: null }),
+      tieneAlgunRol: (...roles) => {
         const rol = get().user?.rol;
-        if (!rol) return false;
-        return rolesBuscados.includes(rol);
+        return Boolean(rol && roles.includes(rol));
       },
     }),
     {
       name: "ticketflow-auth",
-      partialize: (state) => ({
-        token: state.token,
-        user: state.user,
+      partialize: (estado) => ({
+        accessToken: estado.accessToken,
+        refreshToken: estado.refreshToken,
+        user: estado.user,
       }),
     },
   ),

@@ -3,30 +3,31 @@
 import { useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
+import type { Rol } from "@/types/api.types";
 
 export function ProtegerRuta({
   roles,
   children,
 }: {
-  roles?: string[];
+  roles?: Rol[];
   children: ReactNode;
 }) {
   const router = useRouter();
-  const token = useAuthStore((s) => s.token);
+  const accessToken = useAuthStore((s) => s.accessToken);
   const user = useAuthStore((s) => s.user);
   const tieneAlgunRol = useAuthStore((s) => s.tieneAlgunRol);
 
   useEffect(() => {
-    if (!token) {
+    if (!accessToken) {
       router.replace("/auth?mode=login");
       return;
     }
     if (roles && roles.length > 0 && !tieneAlgunRol(...roles)) {
       router.replace("/panel");
     }
-  }, [token, user, roles, router, tieneAlgunRol]);
+  }, [accessToken, user, roles, router, tieneAlgunRol]);
 
-  if (!token) return null;
+  if (!accessToken) return null;
   if (roles && roles.length > 0 && !tieneAlgunRol(...roles)) return null;
 
   return <>{children}</>;

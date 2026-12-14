@@ -2,7 +2,8 @@ import { axiosClient } from "../config/axiosClient";
 import type { Usuario } from "@/types/api.types";
 
 export interface RespuestaAuth {
-  token: string;
+  accessToken: string;
+  refreshToken: string;
   usuario: Usuario;
 }
 
@@ -10,13 +11,6 @@ export interface PayloadRegistro {
   email: string;
   nombre: string;
   password: string;
-}
-
-export interface PerfilJwt {
-  sub: string;
-  email: string;
-  nombre: string;
-  rol: Usuario["rol"];
 }
 
 export const authService = {
@@ -37,12 +31,11 @@ export const authService = {
   },
 
   perfil: async (): Promise<Usuario> => {
-    const { data } = await axiosClient.get<PerfilJwt>("/auth/perfil");
-    return {
-      id: data.sub,
-      email: data.email,
-      nombre: data.nombre,
-      rol: data.rol,
-    };
+    const { data } = await axiosClient.get<Usuario>("/auth/perfil");
+    return data;
+  },
+
+  logout: async (refreshToken: string): Promise<void> => {
+    await axiosClient.post("/auth/logout", { refreshToken }).catch(() => undefined);
   },
 };

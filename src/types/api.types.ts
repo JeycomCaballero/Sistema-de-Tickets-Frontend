@@ -1,7 +1,8 @@
 export interface ApiErrorBody {
   statusCode: number;
+  code?: string;
   message: string | string[];
-  error?: string;
+  detalles?: Record<string, unknown>;
 }
 
 export type Categoria = "acceso" | "facturacion" | "falla_tecnica" | "otro";
@@ -26,6 +27,29 @@ export interface Clasificacion {
   motivo: string;
   fuente: Fuente;
   creadoEn: string;
+  intercambioIa?: IntercambioIa;
+}
+
+export interface IntercambioIa {
+  ts?: string;
+  modo?: string;
+  modelo?: string;
+  prompt?: string;
+  respuestaCruda?: string;
+  error?: string;
+  salidaParseada?: Record<string, unknown>;
+  resultadoSimulado?: Record<string, unknown>;
+  rotaciones?: { de: string; causa: string }[];
+}
+
+export interface RespuestaTicket {
+  id: string;
+  ticketId: string;
+  autorId?: string | null;
+  autorNombre: string;
+  esStaff: boolean;
+  mensaje: string;
+  creadoEn: string;
 }
 
 export interface Ticket {
@@ -36,7 +60,16 @@ export interface Ticket {
   estado: EstadoTicket;
   atendidoManual: boolean;
   creadoEn: string;
+  totalRespuestas?: number;
+  cliente?: { nombre: string; email: string } | null;
   clasificaciones?: Clasificacion[];
+  respuestas?: RespuestaTicket[];
+}
+
+export interface TicketDetalle extends Ticket {
+  autor?: { nombre: string; email: string } | null;
+  respuestas: RespuestaTicket[];
+  clasificaciones: Clasificacion[];
 }
 
 export interface RespuestaCrearTicket {
@@ -51,6 +84,29 @@ export interface ResultadoLote {
   prioridad: Prioridad;
   revision: boolean;
   motivo: string;
+  fuente: Fuente;
+  ms: number;
+}
+
+export interface EjecucionLote {
+  id: string;
+  total: number;
+  totalAlta: number;
+  totalRevision: number;
+  duracionMs: number;
+  creadoEn: string;
+  nombreArchivo?: string | null;
+  resultados: ResultadoLote[];
+}
+
+export interface EstadisticasTickets {
+  total: number;
+  abiertos: number;
+  enProceso: number;
+  resueltos: number;
+  altaPrioridad: number;
+  enRevision: number;
+  porCategoria: Record<string, number>;
 }
 
 export interface UsuarioAdmin {
@@ -60,4 +116,13 @@ export interface UsuarioAdmin {
   rol: Rol;
   activo: boolean;
   creadoEn: string;
+}
+
+export interface ResultadoAnalisis {
+  categoria: Categoria;
+  prioridad: Prioridad;
+  revision: boolean;
+  motivo: string;
+  fuente: Fuente;
+  intercambioIa: IntercambioIa;
 }

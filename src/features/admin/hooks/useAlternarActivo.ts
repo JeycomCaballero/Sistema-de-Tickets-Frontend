@@ -13,9 +13,7 @@ export function useAlternarActivo() {
     onSuccess: (usuario) => {
       queryClient.invalidateQueries({ queryKey: ["usuarios"] });
       toast.success(
-        usuario.activo
-          ? "Cuenta reactivada: " + usuario.email
-          : "Cuenta desactivada: " + usuario.email,
+        usuario.activo ? "Usuario reactivado" : "Usuario desactivado y sesiones revocadas",
       );
     },
     onError: (error) => {
