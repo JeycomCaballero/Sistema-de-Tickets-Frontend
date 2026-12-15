@@ -127,7 +127,9 @@ export function HiloRespuestas({ respuestas }: { respuestas: RespuestaTicket[] }
           return (
             <li
               key={respuesta.id}
-              className={`flex ${esMia ? "justify-end" : "justify-start"}`}
+              className={`flex ${esMia ? "justify-end" : "justify-start"} ${
+                respuesta.pendiente ? "opacity-60" : ""
+              }`}
             >
               <div
                 className={`max-w-[85%] rounded-2xl px-4 py-3 ${
@@ -208,22 +210,34 @@ export function CajaResponder({ ticketId }: { ticketId: string }) {
     const ahora = Date.now();
     if (!texto.trim() || ahora - ultimoAviso.current < 2_500) return;
     ultimoAviso.current = ahora;
-    avisarEscribiendo(ticketId).catch(() => {});
+    // Por el WebSocket: sin petición HTTP por cada señal de escritura.
+    avisarEscribiendo(ticketId);
   }
 
   function alEnviar(e: React.FormEvent) {
     e.preventDefault();
     const limpio = mensaje.trim();
     if (!limpio && pendientes.length === 0) return;
+    const archivos = pendientes.length > 0 ? pendientes : undefined;
+
+    // La caja se limpia YA: el mensaje entra al hilo al instante (optimista)
+    // y queda lista para el siguiente. Si el servidor falla, se restaura lo
+    // escrito y los adjuntos para que no se pierda nada.
+    setMensaje("");
+    setPendientes([]);
+    setPreviews([]);
+    if (inputImagen.current) inputImagen.current.value = "";
+
     responder.mutate(
-      { id: ticketId, mensaje: limpio || "(imagen adjunta)", imagenes: pendientes.length > 0 ? pendientes : undefined },
+      { id: ticketId, mensaje: limpio || "(imagen adjunta)", imagenes: archivos },
       {
-        onSuccess: () => {
-          setMensaje("");
-          previews.forEach((p) => URL.revokeObjectURL(p));
-          setPendientes([]);
-          setPreviews([]);
-          if (inputImagen.current) inputImagen.current.value = "";
+        onError: () => {
+          setMensaje(limpio);
+          if (archivos) {
+            setPendientes(archivos);
+            // URLs nuevas: las anteriores quedaron revocadas al limpiar.
+            setPreviews(archivos.map((f) => URL.createObjectURL(f)));
+          }
         },
       },
     );
@@ -278,16 +292,18 @@ export function CajaResponder({ ticketId }: { ticketId: string }) {
         <button
           type="button"
           onClick={() => inputImagen.current?.click()}
-          disabled={pendientes.length >= MAX_IMAGENES || responder.isPending}
+          disabled={pendientes.length >= MAX_IMAGENES}
           className="btn btn-outline h-10 w-11 shrink-0 px-0!"
           aria-label="Adjuntar imagen"
           title="Adjuntar imagen (jpg, png, gif, webp)"
         >
           <ImagePlus className="h-4 w-4" aria-hidden />
         </button>
+        {/* El envío optimista no bloquea el botón: se pueden encadenar
+            mensajes sin esperar la respuesta del servidor. */}
         <button
           type="submit"
-          disabled={responder.isPending || (!mensaje.trim() && pendientes.length === 0)}
+          disabled={!mensaje.trim() && pendientes.length === 0}
           className="btn btn-primary h-10 w-11 shrink-0 px-0!"
           aria-label="Enviar respuesta"
         >
@@ -313,6 +329,8 @@ export function ConversacionTicket({
 }) {
   const user = useAuthStore((s) => s.user);
   const [escribiendo, setEscribiendo] = useState<{ nombre: string; ts: number } | null>(null);
+  const finHilo = useRef<HTMLDivElement | null>(null);
+  const pegadoAlFinal = useRef(true);
 
   useChatStream(ticketId, {
     onEscribiendo: (ev) => {
@@ -320,6 +338,25 @@ export function ConversacionTicket({
       setEscribiendo({ nombre: ev.nombre, ts: Date.now() });
     },
   });
+
+  // Recuerda si el usuario está al final de la página: solo ahí tiene
+  // sentido seguir el hilo; si subió a leer arriba, no se le mueve la vista.
+  useEffect(() => {
+    const alHacerScroll = () => {
+      pegadoAlFinal.current =
+        window.innerHeight + window.scrollY >=
+        document.body.scrollHeight - 160;
+    };
+    window.addEventListener("scroll", alHacerScroll, { passive: true });
+    return () => window.removeEventListener("scroll", alHacerScroll);
+  }, []);
+
+  // Mensaje nuevo (propio o del otro lado): baja la vista suavemente.
+  useEffect(() => {
+    if (pegadoAlFinal.current) {
+      finHilo.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+    }
+  }, [respuestas.length, escribiendo]);
 
   useEffect(() => {
     if (!escribiendo) return;
@@ -336,6 +373,7 @@ export function ConversacionTicket({
         </p>
       </div>
       <HiloRespuestas respuestas={respuestas} />
+      <div ref={finHilo} aria-hidden />
       <div className="mt-4">
         <CajaResponder ticketId={ticketId} />
         {notaEstado}

@@ -29,10 +29,6 @@ export function urlImagen(rel: string): string {
   return `${apiOrigin()}${rel.startsWith("/") ? "" : "/"}${rel}`;
 }
 
-export function urlStreamTicket(ticketId: string, token: string): string {
-  return `${apiOrigin()}/chat/ticket/${ticketId}/stream?token=${encodeURIComponent(token)}`;
-}
-
 export const ticketService = {
   crear: async (payload: {
     titulo?: string;
