@@ -59,6 +59,8 @@ export interface RespuestaTicket {
   mensaje: string;
   imagenes?: ImagenAdjunta[] | null;
   creadoEn: string;
+  /** Solo en la copia optimista: true hasta que el servidor confirma. */
+  pendiente?: boolean;
 }
 
 export interface Ticket {
